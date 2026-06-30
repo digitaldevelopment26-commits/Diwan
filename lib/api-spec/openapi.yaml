@@ -1,0 +1,1460 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Hotel & Chalet Booking API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: properties
+    description: Property (hotel/chalet) operations
+  - name: rooms
+    description: Room operations (sub-units of properties)
+  - name: bookings
+    description: Booking operations
+  - name: payments
+    description: Payment operations
+  - name: reviews
+    description: Review operations
+  - name: users
+    description: User operations
+  - name: offers
+    description: Promotional offer operations
+  - name: site-settings
+    description: Site configuration operations
+  - name: payment-settings
+    description: Payment gateway configuration (admin only)
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /properties:
+    get:
+      operationId: listProperties
+      tags: [properties]
+      summary: List all properties with optional filters
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [hotel, chalet, villa, apartment]
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: guests
+          in: query
+          schema:
+            type: integer
+        - name: checkIn
+          in: query
+          schema:
+            type: string
+        - name: checkOut
+          in: query
+          schema:
+            type: string
+        - name: featured
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+    post:
+      operationId: createProperty
+      tags: [properties]
+      summary: Create a new property
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePropertyBody"
+      responses:
+        "201":
+          description: Property created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+
+  /properties/{id}:
+    get:
+      operationId: getProperty
+      tags: [properties]
+      summary: Get a single property by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Property details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Property"
+        "404":
+          description: Not found
+
+  /properties/featured:
+    get:
+      operationId: getFeaturedProperties
+      tags: [properties]
+      summary: Get featured/top-rated properties for the homepage
+      responses:
+        "200":
+          description: Featured properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+
+  /properties/cities:
+    get:
+      operationId: getCities
+      tags: [properties]
+      summary: Get list of available cities with property counts
+      responses:
+        "200":
+          description: Cities with counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CityCount"
+
+  /properties/stats:
+    get:
+      operationId: getPropertyStats
+      tags: [properties]
+      summary: Get property stats (counts by type, avg price, etc.)
+      responses:
+        "200":
+          description: Property statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyStats"
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings (optionally filter by user or property)
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: propertyId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending_payment, confirmed, cancelled, completed, payment_failed]
+        - name: paymentStatus
+          in: query
+          schema:
+            type: string
+            enum: [pending, paid, failed, refunded, cancelled]
+        - name: propertyIds
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a new booking (status starts as pending_payment)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingBody"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get a booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/cancel:
+    patch:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/summary:
+    get:
+      operationId: getBookingSummary
+      tags: [bookings]
+      summary: Get booking summary stats (total revenue, counts by status)
+      responses:
+        "200":
+          description: Booking summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSummary"
+
+  /payments:
+    get:
+      operationId: listPayments
+      tags: [payments]
+      summary: List payments with optional filters
+      parameters:
+        - name: bookingId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, paid, failed, refunded, cancelled]
+        - name: method
+          in: query
+          schema:
+            type: string
+            enum: [card, bank_transfer, cash, online]
+      responses:
+        "200":
+          description: List of payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Create a payment record for a booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentBody"
+      responses:
+        "201":
+          description: Payment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /payments/initiate:
+    post:
+      operationId: initiatePayment
+      tags: [payments]
+      summary: Create a payment session and get the checkout URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InitiatePaymentBody"
+      responses:
+        "200":
+          description: Payment session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentInitiateResponse"
+        "400":
+          description: Bad request
+        "404":
+          description: Booking not found
+
+  /payments/mock-simulate:
+    post:
+      operationId: mockSimulatePayment
+      tags: [payments]
+      summary: Simulate payment success/failure (demo/test mode only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MockSimulateBody"
+      responses:
+        "200":
+          description: Simulation result with redirect URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MockSimulateResponse"
+
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      tags: [payments]
+      summary: Get a single payment by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          description: Payment not found
+
+  /payments/{id}/status:
+    patch:
+      operationId: updatePaymentStatus
+      tags: [payments]
+      summary: Update payment status (paid, failed, refunded, cancelled)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePaymentStatusBody"
+      responses:
+        "200":
+          description: Payment status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          description: Payment not found
+
+  /payment-settings:
+    get:
+      operationId: getPaymentSettings
+      tags: [payment-settings]
+      summary: Get payment gateway settings (admin only, secret_key redacted)
+      responses:
+        "200":
+          description: Payment settings map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSettingsMap"
+    patch:
+      operationId: updatePaymentSettings
+      tags: [payment-settings]
+      summary: Batch-update payment settings (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentSettingsMap"
+      responses:
+        "200":
+          description: Updated settings map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentSettingsMap"
+
+  /reviews:
+    get:
+      operationId: listReviews
+      tags: [reviews]
+      summary: List reviews for a property
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get a user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /offers:
+    get:
+      operationId: listOffers
+      tags: [offers]
+      summary: List all offers
+      parameters:
+        - name: active
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offer"
+    post:
+      operationId: createOffer
+      tags: [offers]
+      summary: Create a promotional offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOfferBody"
+      responses:
+        "201":
+          description: Offer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  /offers/{id}:
+    patch:
+      operationId: updateOffer
+      tags: [offers]
+      summary: Update an offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOfferBody"
+      responses:
+        "200":
+          description: Offer updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+    delete:
+      operationId: deleteOffer
+      tags: [offers]
+      summary: Delete an offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Offer deleted
+
+  /site-settings:
+    get:
+      operationId: getSiteSettings
+      tags: [site-settings]
+      summary: Get all site settings as key-value map
+      responses:
+        "200":
+          description: Site settings map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteSettings"
+
+  /site-settings/{key}:
+    put:
+      operationId: upsertSiteSetting
+      tags: [site-settings]
+      summary: Create or update a site setting
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertSettingBody"
+      responses:
+        "200":
+          description: Setting saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    type: string
+                  value:
+                    type: string
+                required:
+                  - key
+                  - value
+
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List rooms with optional filters
+      parameters:
+        - name: propertyId
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [single, double, suite, family, penthouse]
+        - name: available
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a new room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoomBody"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+
+  /rooms/{id}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get a single room by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Room detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "404":
+          description: Room not found
+    patch:
+      operationId: updateRoom
+      tags: [rooms]
+      summary: Update room details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoomBody"
+      responses:
+        "200":
+          description: Room updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "404":
+          description: Room not found
+    delete:
+      operationId: deleteRoom
+      tags: [rooms]
+      summary: Delete a room
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Room deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  id:
+                    type: integer
+                required: [success, id]
+        "404":
+          description: Room not found
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Property:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [hotel, chalet, villa, apartment]
+        city:
+          type: string
+        address:
+          type: string
+        pricePerNight:
+          type: number
+        maxGuests:
+          type: integer
+        bedrooms:
+          type: integer
+        bathrooms:
+          type: integer
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        featured:
+          type: boolean
+        hostName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - description
+        - type
+        - city
+        - address
+        - pricePerNight
+        - maxGuests
+        - bedrooms
+        - bathrooms
+        - amenities
+        - images
+        - rating
+        - reviewCount
+        - featured
+        - hostName
+        - createdAt
+
+    CreatePropertyBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [hotel, chalet, villa, apartment]
+        city:
+          type: string
+        address:
+          type: string
+        pricePerNight:
+          type: number
+        maxGuests:
+          type: integer
+        bedrooms:
+          type: integer
+        bathrooms:
+          type: integer
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        hostName:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+      required:
+        - name
+        - description
+        - type
+        - city
+        - address
+        - pricePerNight
+        - maxGuests
+        - bedrooms
+        - bathrooms
+        - hostName
+
+    CityCount:
+      type: object
+      properties:
+        city:
+          type: string
+        count:
+          type: integer
+        imageUrl:
+          type: string
+      required:
+        - city
+        - count
+
+    PropertyStats:
+      type: object
+      properties:
+        totalProperties:
+          type: integer
+        byType:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              count:
+                type: integer
+            required:
+              - type
+              - count
+        avgPricePerNight:
+          type: number
+        topRatedCount:
+          type: integer
+      required:
+        - totalProperties
+        - byType
+        - avgPricePerNight
+        - topRatedCount
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        propertyId:
+          type: integer
+        userId:
+          type: integer
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+        guestPhone:
+          type: string
+        checkIn:
+          type: string
+        checkOut:
+          type: string
+        guests:
+          type: integer
+        totalPrice:
+          type: number
+        serviceFee:
+          type: number
+        status:
+          type: string
+          enum: [pending_payment, confirmed, cancelled, completed, payment_failed]
+        paymentStatus:
+          type: string
+          enum: [pending, paid, failed, refunded, cancelled]
+        paymentSessionId:
+          type: string
+        notes:
+          type: string
+        property:
+          $ref: "#/components/schemas/Property"
+        createdAt:
+          type: string
+      required:
+        - id
+        - propertyId
+        - userId
+        - guestName
+        - guestEmail
+        - checkIn
+        - checkOut
+        - guests
+        - totalPrice
+        - serviceFee
+        - status
+        - paymentStatus
+        - createdAt
+
+    CreateBookingBody:
+      type: object
+      properties:
+        propertyId:
+          type: integer
+        userId:
+          type: integer
+        guestName:
+          type: string
+        guestEmail:
+          type: string
+        guestPhone:
+          type: string
+        checkIn:
+          type: string
+        checkOut:
+          type: string
+        guests:
+          type: integer
+        notes:
+          type: string
+      required:
+        - propertyId
+        - userId
+        - guestName
+        - guestEmail
+        - checkIn
+        - checkOut
+        - guests
+
+    BookingSummary:
+      type: object
+      properties:
+        totalBookings:
+          type: integer
+        confirmed:
+          type: integer
+        pending:
+          type: integer
+        cancelled:
+          type: integer
+        completed:
+          type: integer
+        totalRevenue:
+          type: number
+        recentBookings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+      required:
+        - totalBookings
+        - confirmed
+        - pending
+        - cancelled
+        - completed
+        - totalRevenue
+        - recentBookings
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        propertyId:
+          type: integer
+        userId:
+          type: integer
+        bookingId:
+          type: integer
+        rating:
+          type: integer
+        comment:
+          type: string
+        guestName:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - propertyId
+        - userId
+        - rating
+        - guestName
+        - createdAt
+
+    CreateReviewBody:
+      type: object
+      properties:
+        propertyId:
+          type: integer
+        userId:
+          type: integer
+        bookingId:
+          type: integer
+        rating:
+          type: integer
+        comment:
+          type: string
+        guestName:
+          type: string
+      required:
+        - propertyId
+        - userId
+        - rating
+        - guestName
+
+    Offer:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        titleAr:
+          type: string
+        description:
+          type: string
+        descriptionAr:
+          type: string
+        discountPercent:
+          type: integer
+        code:
+          type: string
+        validFrom:
+          type: string
+        validTo:
+          type: string
+        active:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - titleAr
+        - description
+        - descriptionAr
+        - discountPercent
+        - code
+        - validFrom
+        - validTo
+        - active
+        - createdAt
+
+    CreateOfferBody:
+      type: object
+      properties:
+        title:
+          type: string
+        titleAr:
+          type: string
+        description:
+          type: string
+        descriptionAr:
+          type: string
+        discountPercent:
+          type: integer
+        code:
+          type: string
+        validFrom:
+          type: string
+        validTo:
+          type: string
+        active:
+          type: boolean
+      required:
+        - title
+
+    UpdateOfferBody:
+      type: object
+      properties:
+        title:
+          type: string
+        titleAr:
+          type: string
+        description:
+          type: string
+        descriptionAr:
+          type: string
+        discountPercent:
+          type: integer
+        code:
+          type: string
+        validFrom:
+          type: string
+        validTo:
+          type: string
+        active:
+          type: boolean
+
+    SiteSettings:
+      type: object
+      additionalProperties:
+        type: string
+
+    UpsertSettingBody:
+      type: object
+      properties:
+        value:
+          type: string
+      required:
+        - value
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        avatarUrl:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - createdAt
+
+    CreateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        avatarUrl:
+          type: string
+      required:
+        - name
+        - email
+
+    Room:
+      type: object
+      properties:
+        id:
+          type: integer
+        propertyId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: string
+        type:
+          type: string
+          enum: [single, double, suite, family, penthouse]
+        maxGuests:
+          type: integer
+        bedrooms:
+          type: integer
+        bathrooms:
+          type: integer
+        pricePerNight:
+          type: number
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        available:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - propertyId
+        - name
+        - type
+        - maxGuests
+        - bedrooms
+        - bathrooms
+        - pricePerNight
+        - amenities
+        - images
+        - available
+        - createdAt
+
+    CreateRoomBody:
+      type: object
+      properties:
+        propertyId:
+          type: integer
+        name:
+          type: string
+        nameAr:
+          type: string
+        type:
+          type: string
+          enum: [single, double, suite, family, penthouse]
+        maxGuests:
+          type: integer
+        bedrooms:
+          type: integer
+        bathrooms:
+          type: integer
+        pricePerNight:
+          type: number
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+      required:
+        - propertyId
+        - name
+        - type
+        - maxGuests
+        - pricePerNight
+
+    UpdateRoomBody:
+      type: object
+      properties:
+        name:
+          type: string
+        nameAr:
+          type: string
+        type:
+          type: string
+          enum: [single, double, suite, family, penthouse]
+        maxGuests:
+          type: integer
+        bedrooms:
+          type: integer
+        bathrooms:
+          type: integer
+        pricePerNight:
+          type: number
+        amenities:
+          type: array
+          items:
+            type: string
+        images:
+          type: array
+          items:
+            type: string
+        available:
+          type: boolean
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        bookingId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        method:
+          type: string
+          enum: [card, bank_transfer, cash, online]
+        status:
+          type: string
+          enum: [pending, paid, failed, refunded, cancelled]
+        transactionRef:
+          type: string
+        paidAt:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - bookingId
+        - amount
+        - currency
+        - method
+        - status
+        - createdAt
+
+    CreatePaymentBody:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        method:
+          type: string
+          enum: [card, bank_transfer, cash, online]
+        transactionRef:
+          type: string
+      required:
+        - bookingId
+        - amount
+        - method
+
+    UpdatePaymentStatusBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, paid, failed, refunded, cancelled]
+        transactionRef:
+          type: string
+      required:
+        - status
+
+    InitiatePaymentBody:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+      required:
+        - bookingId
+
+    PaymentInitiateResponse:
+      type: object
+      properties:
+        paymentId:
+          type: integer
+        sessionId:
+          type: string
+        checkoutUrl:
+          type: string
+      required:
+        - paymentId
+        - sessionId
+        - checkoutUrl
+
+    MockSimulateBody:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+        paymentId:
+          type: integer
+        status:
+          type: string
+          enum: [success, failed, cancelled]
+      required:
+        - bookingId
+        - paymentId
+        - status
+
+    MockSimulateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        redirectUrl:
+          type: string
+      required:
+        - success
+        - redirectUrl
+
+    PaymentSettingsMap:
+      type: object
+      additionalProperties:
+        type: string

@@ -1,0 +1,46 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import authRouter from "./auth";
+import propertiesRouter from "./properties";
+import roomsRouter from "./rooms";
+import bookingsRouter from "./bookings";
+import paymentsRouter from "./payments";
+import reviewsRouter from "./reviews";
+import usersRouter from "./users";
+import offersRouter from "./offers";
+import siteSettingsRouter from "./site-settings";
+import paymentSettingsRouter from "./payment-settings";
+import adminRouter from "./admin";
+import policiesRouter from "./policies";
+import rewardsRouter from "./rewards";
+import adminLoyaltyRouter from "./admin-loyalty";
+import adminReviewsRouter from "./admin-reviews";
+import adminSupportRouter from "./admin-support";
+import adminMapRouter from "./admin-map";
+import adminAuditRouter from "./admin-audit";
+import ownerRouter from "./owner";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(authRouter);
+router.use(propertiesRouter);
+router.use(roomsRouter);
+router.use(bookingsRouter);
+router.use(paymentsRouter);
+router.use(reviewsRouter);
+router.use(usersRouter);
+router.use(offersRouter);
+router.use(siteSettingsRouter);
+router.use(paymentSettingsRouter);
+router.use(adminRouter);
+router.use(policiesRouter);
+router.use(rewardsRouter);
+router.use(adminLoyaltyRouter);
+router.use(adminReviewsRouter);
+router.use(adminSupportRouter);
+router.use(adminMapRouter);
+router.use(adminAuditRouter);
+router.use(ownerRouter);
+
+export default router;

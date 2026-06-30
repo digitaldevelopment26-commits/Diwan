@@ -1,0 +1,79 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local runtime data (embedded Postgres, logs)
+.data/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Vite
+.vite/
+
+# Capacitor / mobile
+*.apk
+*.aab
+*.ipa
+.expo/
+.expo-shared/
+
+# Android (Capacitor)
+artifacts/booking-app/android/.gradle/
+artifacts/booking-app/android/build/
+artifacts/booking-app/android/app/build/
+artifacts/booking-app/android/local.properties
+artifacts/booking-app/android/capacitor-cordova-android-plugins/
+
+# iOS (Capacitor)
+artifacts/booking-app/ios/App/Pods/
+artifacts/booking-app/ios/App/build/
+artifacts/booking-app/ios/DerivedData/
+
+# Archives & large binaries
+*.zip
+*.tar.gz
+*.rar
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test & coverage
+coverage/
+.nyc_output/
+
+# IDE & editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# OS / tooling
+.claude/
+.cache/
+.turbo/
+.temp/
+tmp/
+
+# Drizzle
+drizzle/meta/
+
+# Misc
+*.local

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Diwan Stays</string>
+    <string name="title_activity_main">Diwan Stays</string>
+    <string name="package_name">om.diwan.stays</string>
+    <string name="custom_url_scheme">om.diwan.stays</string>
+</resources>
